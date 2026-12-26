@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHAT VIBE // Детектор вайба чата Twitch</title>
+    <style>
+        :root {
+            --bg: #0b0b10;
+            --card: #15151f;
+            --accent: #9146FF;
+            --accent-glow: rgba(145, 70, 255, 0.45);
+            --cyan: #00f0ff;
+            --pink: #ff2a85;
+            --green: #00ff88;
+            --yellow: #ffd000;
+            --text: #f0f0f5;
+            --muted: #8a8a9e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 12% 15%, rgba(145, 70, 255, 0.18), transparent 38%),
+                radial-gradient(circle at 88% 85%, rgba(0, 240, 255, 0.14), transparent 38%);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .container {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            flex: 1;
+        }
+
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: var(--card);
+            padding: 20px 26px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+            margin-bottom: 22px;
+        }
+
+        .logo-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .logo {
+            font-size: 25px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            background: linear-gradient(90deg, #ffffff, #c89bff, var(--cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .channel-box {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        input {
+            background: #0d0d14;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 14px var(--accent-glow);
+        }
+
+        button {
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        button.secondary {
+            background: #222232;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        button.random-btn {
+            background: linear-gradient(135deg, var(--pink), var(--accent));
+        }
+
+        .thermometer-card {
+            background: var(--card);
+            padding: 20px 26px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            margin-bottom: 22px;
+        }
+
+        .thermo-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .live-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 255, 136, 0.12);
+            color: var(--green);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .live-badge.offline {
+            background: rgba(255, 208, 0, 0.12);
+            color: var(--yellow);
+        }
+
+        .live-badge.idle {
+            background: rgba(138, 138, 158, 0.14);
+            color: var(--muted);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background: currentColor;
+            border-radius: 50%;
+            animation: pulse 1.2s infinite;
+        }
+
+        .live-badge.idle .dot {
+            animation: none;
+            opacity: 0.6;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 14px;
+            background: #0d0d14;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 8%;
+            background: linear-gradient(90deg, var(--cyan), var(--accent), var(--pink));
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 22px;
+        }
+
+        @media (max-width: 860px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: var(--card);
+            padding: 24px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .search-row input {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .dossier {
+            background: linear-gradient(145deg, #1b1b29, #12121a);
+            border: 1px solid rgba(145, 70, 255, 0.45);
+            border-radius: 18px;
+            padding: 22px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .dossier-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .user-nick {
+            font-size: 24px;
+            font-weight: 900;
+        }
+
+        .user-role {
+            background: rgba(145, 70, 255, 0.25);
+            color: #dfbeff;
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .verdict-box {
+            background: rgba(0, 0, 0, 0.36);
+            padding: 15px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.55;
+            color: #eaeaf2;
+            margin: 12px 0 18px;
+            border-left: 3px solid var(--cyan);
+        }
+
+        .ai-badge {
+            display: inline-block;
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: var(--cyan);
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .stat-row {
+            margin-bottom: 11px;
+        }
+
+        .stat-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+            color: var(--muted);
+        }
+
+        .stat-track {
+            height: 8px;
+            background: #0b0b10;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .stat-val {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.4s ease;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: #232336;
+            padding: 5px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        .dossier-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .dossier-actions button {
+            padding: 9px 14px;
+            font-size: 12px;
+        }
+
+        .compat-result {
+            margin-top: 16px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.28);
+            padding: 18px;
+            border-radius: 14px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .compat-score {
+            font-size: 42px;
+            font-weight: 900;
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .leaderboard {
+            margin-top: 18px;
+            background: #0d0d14;
+            border-radius: 14px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .lb-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .lb-row:hover {
+            background: rgba(145, 70, 255, 0.15);
+        }
+
+        .live-feed {
+            margin-top: 16px;
+            background: #0d0d14;
+            border-radius: 14px;
+            padding: 14px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .section-caption {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .feed-list {
+            height: 290px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            gap: 8px;
+            font-size: 13px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+            mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 100%);
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 12%, black 100%);
+        }
+
+        .feed-list::-webkit-scrollbar {
+            display: none;
+        }
+
+        .feed-item {
+            line-height: 1.4;
+            word-break: break-word;
+            padding: 4px 8px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.02);
+            animation: msgSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            will-change: transform, opacity;
+        }
+
+        @keyframes msgSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .error-msg {
+            color: var(--pink);
+            font-size: 13px;
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .quick-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+
+        .chip {
+            background: #1f1f2e;
+            border: 1px solid rgba(255,255,255,0.08);
+            color: #cfcfe0;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .chip:hover {
+            border-color: var(--cyan);
+            color: #fff;
+        }
+
+        footer {
+            max-width: 1120px;
+            width: 100%;
+            margin: 24px auto 0;
+            text-align: center;
+            font-size: 12px;
+            color: var(--muted);
+            opacity: 0.75;
+        }
+
+        footer span {
+            color: #c89bff;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="logo-wrap">
+            <div class="logo" id="siteBrand">⚡ CHAT VIBE</div>
+            <div class="subtitle">Интерактивный детектор вайба и досье чата Twitch</div>
+        </div>
+        <div class="channel-box">
+            <input type="text" id="channelInput" placeholder="Введи ник стримера..." onkeydown="if(event.key==='Enter') connectChannel()">
+            <button onclick="connectChannel()">Подключить чат</button>
+            <button class="secondary" onclick="copyShareLink()">🔗 Ссылка</button>
+        </div>
+    </header>
+
+    <div class="thermometer-card">
+        <div class="thermo-top">
+            <div class="live-badge idle" id="statusBadge"><span class="dot"></span> <span id="statusText">Канал не выбран</span></div>
+            <div style="font-weight: 700; font-size: 15px;">Атмосфера: <span id="moodText" style="color: var(--cyan);">Ожидание эфира 🧊</span></div>
+            <div style="font-size: 13px; color: var(--muted);">Сообщений: <b id="totalMsgs" style="color:#fff">0</b> | Чаттеров: <b id="activeUsers" style="color:#fff">0</b></div>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="heatBar"></div></div>
+    </div>
+
+    <div class="grid">
+        <div class="panel">
+            <h2>🪪 Досье на чаттера</h2>
+            <div class="search-row">
+                <input type="text" id="userSearch" placeholder="Введи ник зрителя..." onkeydown="if(event.key==='Enter') searchUser()">
+                <button onclick="searchUser()">Пробить</button>
+                <button class="random-btn" onclick="randomUser()">🎲 Случайный</button>
+            </div>
+            <div id="dossierArea">
+                <p style="color: var(--muted); font-size: 14px; line-height: 1.55;">
+                    Сначала введи ник любого стримера сверху и нажми <b>«Подключить чат»</b>. После этого можно проверять досье любого зрителя или нажать <b>«Случайный»</b>.
+                </p>
+            </div>
+            <div id="activeChipsWrap" style="display:none; margin-top: 18px;">
+                <div class="section-caption">Недавно писали в чат (нажми для досье):</div>
+                <div class="quick-list" id="activeChips"></div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>⚡ Совместимость в чате</h2>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <input type="text" id="u1Input" placeholder="Первый ник">
+                <input type="text" id="u2Input" placeholder="Второй ник" onkeydown="if(event.key==='Enter') checkCompat()">
+                <button class="secondary" onclick="checkCompat()">Сравнить вайб</button>
+            </div>
+            <div id="compatArea"></div>
+
+            <div class="leaderboard" id="leaderboardBox" style="display:none;">
+                <div class="section-caption">🏆 Топ самых активных в чате</div>
+                <div id="leaderboardList"></div>
+            </div>
+
+            <div class="live-feed">
+                <div class="section-caption">📡 Живой поток сообщений</div>
+                <div class="feed-list" id="feedList">
+                    <div style="color: var(--muted); padding: 4px;">Введи ник стримера сверху, чтобы увидеть чат...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<footer>
+    by <span>werkilig</span>
+</footer>
+
+<script>
+    // ==========================================
+    // НАСТРОЙКИ ТВОЕГО САЙТА
+    // ==========================================
+    const SITE_NAME = "⚡ CHAT VIBE";
+    // ==========================================
+
+    document.getElementById('siteBrand').innerText = SITE_NAME;
+    document.title = SITE_NAME + " // Детектор вайба чата Twitch";
+
+    const DICT = {
+        toxic: ['кринж', 'душнила', 'тупой', 'лох', 'бот', 'слит', 'клоун', 'мусор', 'скам', 'бездарь', 'фу', 'ужас', 'заткнись', 'ору с тебя', 'кринжатина', 'слабо', 'нуб', 'дно', 'позор'],
+        support: ['красава', 'лучший', 'топ', 'имба', 'легенда', 'хорош', 'люблю', 'удачи', 'гц', 'поздравляю', 'вау', 'кайф', 'одобряю', 'база', 'гигачад', 'молодец', 'уважение', 'гений'],
+        nerd: ['вообще-то', 'технически', 'кстати', 'по факту', 'логично', 'ошибка', 'неправильно', 'на самом деле', 'душно', 'поясни', 'аргумент', 'статистика', 'почему', 'зачем', 'смысл'],
+        laugh: ['ахах', 'хаха', 'кек', 'лол', 'ору', 'ржу', 'lul', 'kekw', 'omegalul', 'xd', 'хд', 'пхах', 'ахаха', 'хахах', 'смешно', 'ор', 'ржомба']
+    };
+
+    // Стоп-слова для фильтрации опасного или запрещенного контента (защита от Twitch TOS)
+    const BANNED_PATTERNS = [
+        /пид[аое]р/i, /педик/i, /ниг+ер/i, /негр/i, /хач/i, /чурк/i, /жид/i, /хох[оа]л/i, /москал/i,
+        /даун/i, /аутист/i, /шиз/i, /инвалид/i, /суицид/i, /сдохн/i, /убей/i, /изнасил/i, /наркот/i,
+        /шлюх/i, /бляд/i, /хуй/i, /пизд/i, /ебан/i, /ебат/i, /сук[аи]/i, /мудак/i, /гандон/i
+    ];
+
+    function isSafeForTwitch(text) {
+        if (!text || typeof text !== 'string') return false;
+        return !BANNED_PATTERNS.some(rx => rx.test(text));
+    }
+
+    function sanitizeMessageForPrompt(text) {
+        if (!isSafeForTwitch(text)) return '[сообщение скрыто фильтром]';
+        return text.replace(/["'<>]/g, '').slice(0, 80);
+    }
+
+    let ws = null;
+    let currentChannel = "";
+    let users = {};
+    let recentTimestamps = [];
+    let totalMessages = 0;
+    let lastRenderedDossier = null;
+
+    function getInitialChannel() {
+        const params = new URLSearchParams(window.location.search);
+        const ch = (params.get('channel') || '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+        return ch;
+    }
+
+    function analyzeMessage(text) {
+        const lower = text.toLowerCase();
+        let scores = { toxic: 0, support: 0, nerd: 0, laugh: 0 };
+
+        DICT.toxic.forEach(w => { if (lower.includes(w)) scores.toxic += 2; });
+        DICT.support.forEach(w => { if (lower.includes(w)) scores.support += 2; });
+        DICT.nerd.forEach(w => { if (lower.includes(w)) scores.nerd += 2; });
+        DICT.laugh.forEach(w => { if (lower.includes(w)) scores.laugh += 2; });
+
+        const upperCount = (text.match(/[А-ЯA-Z]/g) || []).length;
+        if (text.length > 5 && upperCount / text.length > 0.6) scores.toxic += 1;
+        if (text.includes('?')) scores.nerd += 0.5;
+        if (text.includes(')')) scores.support += 0.5;
+
+        return scores;
+    }
+
+    function connectChannel(overrideChannel) {
+        const raw = overrideChannel !== undefined ? overrideChannel : document.getElementById('channelInput').value;
+        const clean = raw.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+        if (!clean) return;
+
+        currentChannel = clean;
+        document.getElementById('channelInput').value = clean;
+
+        try {
+            const newUrl = `${window.location.pathname}?channel=${clean}`;
+            window.history.pushState({}, '', newUrl);
+        } catch (e) {}
+
+        users = {};
+        recentTimestamps = [];
+        totalMessages = 0;
+        document.getElementById('feedList').innerHTML = `<div style="color: var(--muted); padding: 4px;">Подключаемся к чату <b>#${clean}</b>...</div>`;
+        document.getElementById('dossierArea').innerHTML = `<p style="color: var(--muted); font-size: 14px;">Слушаем чат <b>${clean}</b>. Как только зрители начнут писать — можно пробивать досье!</p>`;
+        document.getElementById('compatArea').innerHTML = '';
+        document.getElementById('activeChipsWrap').style.display = 'none';
+        document.getElementById('leaderboardBox').style.display = 'none';
+        updateStatsUI();
+
+        if (ws) {
+            ws.onclose = null;
+            ws.close();
+        }
+
+        const badge = document.getElementById('statusBadge');
+        const statusText = document.getElementById('statusText');
+        badge.className = 'live-badge offline';
+        statusText.innerText = `Подключение к ${clean}...`;
+
+        ws = new WebSocket('wss://irc-ws.chat.twitch.tv:443');
+
+        ws.onopen = () => {
+            ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');
+            ws.send('PASS SCHMOOPIIE');
+            ws.send('NICK justinfan' + Math.floor(10000 + Math.random() * 89999));
+            ws.send('JOIN #' + clean);
+
+            badge.className = 'live-badge';
+            statusText.innerText = `В эфире: ${clean}`;
+            document.getElementById('feedList').innerHTML = `<div style="color: var(--green); padding: 4px;">Подключено к #${clean}! Ждём сообщения...</div>`;
+        };
+
+        ws.onmessage = (event) => {
+            const lines = event.data.split('\r\n');
+            lines.forEach(line => {
+                if (!line) return;
+                if (line.startsWith('PING')) {
+                    ws.send('PONG :tmi.twitch.tv');
+                    return;
+                }
+                if (line.includes(' PRIVMSG #')) {
+                    parseIrcMessage(line);
+                }
+            });
+        };
+
+        ws.onclose = () => {
+            badge.className = 'live-badge offline';
+            statusText.innerText = 'Соединение прервано. Переподключение...';
+            setTimeout(() => connectChannel(currentChannel), 3000);
+        };
+    }
+
+    function parseIrcMessage(raw) {
+        let tags = {};
+        let rest = raw;
+
+        if (raw.startsWith('@')) {
+            const spaceIdx = raw.indexOf(' ');
+            const rawTags = raw.slice(1, spaceIdx).split(';');
+            rawTags.forEach(t => {
+                const [k, v] = t.split('=');
+                tags[k] = v || '';
+            });
+            rest = raw.slice(spaceIdx + 1);
+        }
+
+        const nickMatch = rest.match(/^:([^!]+)!/);
+        const msgIdx = rest.indexOf(' PRIVMSG #');
+        if (!nickMatch || msgIdx === -1) return;
+
+        const textStart = rest.indexOf(' :', msgIdx);
+        if (textStart === -1) return;
+
+        const username = nickMatch[1].toLowerCase();
+        const displayName = tags['display-name'] || username;
+        const color = tags['color'] || '#9146FF';
+        const message = rest.slice(textStart + 2);
+
+        handleChatMessage(username, displayName, color, message);
+    }
+
+    function handleChatMessage(username, displayName, color, message) {
+        const now = Date.now();
+        totalMessages++;
+        recentTimestamps.push(now);
+        recentTimestamps = recentTimestamps.filter(t => now - t < 60000);
+
+        if (!users[username]) {
+            users[username] = {
+                username,
+                displayName,
+                color,
+                msgCount: 0,
+                scores: { toxic: 1, support: 1, nerd: 1, laugh: 1 },
+                words: {},
+                messages: [],
+                lastSeen: now,
+                cachedAi: null,
+                cachedMsgCount: 0
+            };
+        }
+
+        const u = users[username];
+        u.msgCount++;
+        u.color = color;
+        u.lastSeen = now;
+        u.messages.push(message);
+        if (u.messages.length > 20) u.messages.shift();
+
+        const s = analyzeMessage(message);
+        u.scores.toxic += s.toxic;
+        u.scores.support += s.support;
+        u.scores.nerd += s.nerd;
+        u.scores.laugh += s.laugh;
+
+        const words = message.toLowerCase().replace(/[^а-яa-z0-9ё\s]/gi, '').split(/\s+/);
+        words.forEach(w => {
+            if (w.length > 3 && isSafeForTwitch(w)) {
+                u.words[w] = (u.words[w] || 0) + 1;
+            }
+        });
+
+        appendFeed(displayName, color, message);
+        updateStatsUI();
+        updateRecentChips();
+        updateLeaderboard();
+    }
+
+    function appendFeed(displayName, color, message) {
+        const feed = document.getElementById('feedList');
+        if (totalMessages === 1) feed.innerHTML = '';
+
+        const item = document.createElement('div');
+        item.className = 'feed-item';
+        const safeMsg = message.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        item.innerHTML = `<b style="color:${color}">${displayName}:</b> ${safeMsg}`;
+        feed.appendChild(item);
+
+        while (feed.children.length > 18) {
+            feed.removeChild(feed.firstChild);
+        }
+    }
+
+    function updateStatsUI() {
+        if (!currentChannel) return;
+        const now = Date.now();
+        recentTimestamps = recentTimestamps.filter(t => now - t < 60000);
+        const mpm = recentTimestamps.length;
+
+        let mood = 'Тотальный чилл 🧊';
+        if (mpm > 45) mood = 'ЧАТ ВЗОРВАЛСЯ 🔥';
+        else if (mpm > 22) mood = 'Массовый рофл 😂';
+        else if (mpm > 8) mood = 'Бодрый движ ⚡';
+
+        const heat = Math.min(100, Math.max(10, mpm * 2));
+        document.getElementById('moodText').innerText = mood;
+        document.getElementById('totalMsgs').innerText = totalMessages;
+        document.getElementById('activeUsers').innerText = Object.keys(users).length;
+        document.getElementById('heatBar').style.width = heat + '%';
+    }
+
+    function updateRecentChips() {
+        const list = Object.values(users)
+            .sort((a, b) => b.lastSeen - a.lastSeen)
+            .slice(0, 8);
+
+        if (!list.length) return;
+        document.getElementById('activeChipsWrap').style.display = 'block';
+        document.getElementById('activeChips').innerHTML = list
+            .map(u => `<span class="chip" onclick="openUserByNick('${u.username}')">${u.displayName}</span>`)
+            .join('');
+    }
+
+    function updateLeaderboard() {
+        const top = Object.values(users)
+            .sort((a, b) => b.msgCount - a.msgCount)
+            .slice(0, 5);
+
+        if (!top.length) return;
+        document.getElementById('leaderboardBox').style.display = 'block';
+        document.getElementById('leaderboardList').innerHTML = top
+            .map((u, idx) => `
+                <div class="lb-row" onclick="openUserByNick('${u.username}')">
+                    <span><b>#${idx + 1}</b> <span style="color:${u.color}; font-weight:700;">${u.displayName}</span></span>
+                    <span style="color:var(--muted); font-size:12px;">${u.msgCount} сообщ.</span>
+                </div>
+            `).join('');
+    }
+
+    function calcStats(user) {
+        const total = user.scores.toxic + user.scores.support + user.scores.nerd + user.scores.laugh;
+        const pToxic = Math.round((user.scores.toxic / total) * 100);
+        const pSupport = Math.round((user.scores.support / total) * 100);
+        const pNerd = Math.round((user.scores.nerd / total) * 100);
+        const pLaugh = Math.round((user.scores.laugh / total) * 100);
+
+        const topWords = Object.entries(user.words)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4)
+            .map(entry => entry[0]);
+
+        return {
+            stats: { toxic: pToxic, support: pSupport, nerd: pNerd, laugh: pLaugh },
+            topWords: topWords.length ? topWords : ['пока мало слов']
+        };
+    }
+
+    // Безопасный локальный генератор с привязкой к реальным цитатам зрителя
+    function buildSmartLocalVerdict(user, stats) {
+        const safeMsgs = user.messages.filter(m => isSafeForTwitch(m));
+        const sampleMsg = safeMsgs.length ? safeMsgs[Math.floor(Math.random() * safeMsgs.length)] : "привет чат";
+        const shortQuote = sampleMsg.length > 50 ? sampleMsg.slice(0, 50) + "..." : sampleMsg;
+
+        const roles = [
+            "Ночной философ чата",
+            "Секретный агент модераторов",
+            "Поставщик отборного вайба",
+            "Главный по атмосфере",
+            "Хранитель локальных мемов",
+            "Ветеран уютных стримов",
+            "Двигатель чат-актива"
+        ];
+
+        const openers = [
+            `Судя по фразе «${shortQuote}», этот зритель зашел на стрим с отличным настроением и четкой позицией.`,
+            `Когда в чате появляется сообщение «${shortQuote}», сразу видно опытного завсегдатая эфиров.`,
+            `Анализ последних ${user.msgCount} сообщений показал: главный талант этого персонажа — задавать ритм чату фразами вроде «${shortQuote}».`,
+            `Алгоритм внимательно изучил стиль ${user.displayName} и зацепился за цитату «${shortQuote}». Вывод максимально позитивный.`
+        ];
+
+        const middles = [
+            `Легкая ирония (${stats.toxic}%) идеально сбалансирована желанием поддержать стримера (${stats.support}%).`,
+            `В любой непонятной ситуации либо подкидывает умную мысль, либо запускает волну добрых смайлов в чате.`,
+            `Любит подискутировать по делу, но без таких людей чат превратился бы в скучную библиотеку.`,
+            `С виду тихий наблюдатель, но на деле внимательно следит за каждым интересным моментом на экране.`
+        ];
+
+        const r = roles[Math.floor(Math.random() * roles.length)];
+        const o = openers[Math.floor(Math.random() * openers.length)];
+        const m = middles[Math.floor(Math.random() * middles.length)];
+
+        return { title: r, verdict: `${o} ${m}` };
+    }
+
+    // Безопасный запрос к ИИ с жесткими правилами Twitch TOS + пост-фильтром
+    async function fetchAiRoast(user, stats) {
+        if (user.cachedAi && user.cachedMsgCount === user.msgCount) {
+            return user.cachedAi;
+        }
+
+        const safeRecent = user.messages
+            .slice(-15)
+            .map(sanitizeMessageForPrompt)
+            .join(" | ");
+
+        const prompt = `Ты — дружелюбный, остроумный и безопасный для правил Twitch (Twitch TOS) комментатор чата. Составь легкое, доброе и смешное досье на зрителя "${user.displayName}" на канале "${currentChannel}".
+Реальные сообщения зрителя: [${safeRecent}].
+Показатели: ирония ${stats.toxic}%, поддержка ${stats.support}%, душнота ${stats.nerd}%, юмор ${stats.laugh}%.
+СТРОГИЕ ПРАВИЛА:
+1. Категорически запрещены мат, оскорбления, бан-ворды Twitch, политика, религия, упоминание болезней, насилия или дискриминации.
+2. Юмор должен быть легким, игровым и безопасным для прямого эфира (подходит для чтения на стриме).
+3. Ответь СТРОГО в формате JSON без markdown и лишнего текста:
+{"title": "смешной безобидный титул (2-4 слова)", "verdict": "легкая, забавная характеристика зрителя на 2-3 предложения с отсылкой к его сообщениям"}`;
+
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 7500);
+
+            const res = await fetch('https://text.pollinations.ai/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    messages: [
+                        { role: 'system', content: 'Ты безопасный генератор смешных Twitch-досье. Никогда не используй мат, оскорбления или запрещенные слова Twitch. Отвечай только валидным JSON на русском языке.' },
+                        { role: 'user', content: prompt }
+                    ],
+                    model: 'openai',
+                    seed: Math.floor(Math.random() * 999999)
+                }),
+                signal: controller.signal
+            });
+
+            clearTimeout(timeoutId);
+
+            if (!res.ok) throw new Error('AI gateway busy');
+            const rawText = await res.text();
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) throw new Error('Invalid JSON');
+
+            const parsed = JSON.parse(jsonMatch[0]);
+
+            // Финальная проверка ответа ИИ через локальный фильтр бан-вордов
+            if (parsed.title && parsed.verdict && isSafeForTwitch(parsed.title) && isSafeForTwitch(parsed.verdict)) {
+                const result = { title: parsed.title, verdict: parsed.verdict };
+                user.cachedAi = result;
+                user.cachedMsgCount = user.msgCount;
+                return result;
+            }
+            throw new Error('Unsafe or incomplete output');
+        } catch (e) {
+            const fallback = buildSmartLocalVerdict(user, stats);
+            user.cachedAi = fallback;
+            user.cachedMsgCount = user.msgCount;
+            return fallback;
+        }
+    }
+
+    async function renderDossier(user) {
+        const area = document.getElementById('dossierArea');
+        const { stats, topWords } = calcStats(user);
+
+        area.innerHTML = `
+            <div class="dossier">
+                <div class="dossier-header">
+                    <div class="user-nick" style="color:${user.color}">${user.displayName}</div>
+                    <div class="user-role">⏳ Анализируем чат...</div>
+                </div>
+                <div class="verdict-box">
+                    <div class="ai-badge">📡 Обработка ${user.messages.length} последних сообщений</div>
+                    <div>Собираем характеристику по реальным фразам из чата...</div>
+                </div>
+            </div>
+        `;
+
+        const aiResult = await fetchAiRoast(user, stats);
+
+        lastRenderedDossier = {
+            displayName: user.displayName,
+            title: aiResult.title,
+            verdict: aiResult.verdict,
+            stats,
+            topWords
+        };
+
+        area.innerHTML = `
+            <div class="dossier">
+                <div class="dossier-header">
+                    <div class="user-nick" style="color:${user.color}">${user.displayName}</div>
+                    <div class="user-role">${aiResult.title}</div>
+                </div>
+                <div style="font-size: 12px; color: var(--muted);">Сообщений за сессию: <b style="color:#fff">${user.msgCount}</b></div>
+                <div class="verdict-box">
+                    <div class="ai-badge">✨ Характеристика по сообщениям чата</div>
+                    <div>«${aiResult.verdict}»</div>
+                </div>
+
+                <div class="stat-row">
+                    <div class="stat-label"><span>🔥 Ирония / Острота</span><span>${stats.toxic}%</span></div>
+                    <div class="stat-track"><div class="stat-val" style="width:${stats.toxic}%; background:#ff2a85;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>💖 Поддержка</span><span>${stats.support}%</span></div>
+                    <div class="stat-track"><div class="stat-val" style="width:${stats.support}%; background:#00ff88;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>🤓 Душнота</span><span>${stats.nerd}%</span></div>
+                    <div class="stat-track"><div class="stat-val" style="width:${stats.nerd}%; background:#00f0ff;"></div></div>
+                </div>
+                <div class="stat-row">
+                    <div class="stat-label"><span>😂 Рофлы / Спам</span><span>${stats.laugh}%</span></div>
+                    <div class="stat-track"><div class="stat-val" style="width:${stats.laugh}%; background:#9146FF;"></div></div>
+                </div>
+
+                <div style="font-size:12px; color:var(--muted); margin-top:14px;">Коронные слова:</div>
+                <div class="tags">
+                    ${topWords.map(w => `<span class="tag">#${w}</span>`).join('')}
+                </div>
+
+                <div class="dossier-actions">
+                    <button class="secondary" onclick="copyDossierText()">📋 Скопировать в чат</button>
+                </div>
+            </div>
+        `;
+    }
+
+    function copyDossierText() {
+        if (!lastRenderedDossier) return;
+        const d = lastRenderedDossier;
+        const text = `🪪 Досье на ${d.displayName} [${d.title}]: «${d.verdict}» | Острота: ${d.stats.toxic}%, Поддержка: ${d.stats.support}%, Душнота: ${d.stats.nerd}%, Рофлы: ${d.stats.laugh}%`;
+        navigator.clipboard.writeText(text);
+        alert('Досье скопировано! Можешь вставлять прямо в чат Twitch или ТГ.');
+    }
+
+    function openUserByNick(nick) {
+        document.getElementById('userSearch').value = nick;
+        searchUser();
+    }
+
+    function searchUser() {
+        if (!currentChannel) {
+            document.getElementById('dossierArea').innerHTML = `<div class="error-msg">Сначала введи ник стримера в самом верху и подключи чат!</div>`;
+            return;
+        }
+        const nick = document.getElementById('userSearch').value.trim().toLowerCase();
+        if (!nick) return;
+        const user = users[nick];
+        if (!user) {
+            document.getElementById('dossierArea').innerHTML = `<div class="error-msg">Зритель <b>${nick}</b> еще не писал в чат с момента подключения!</div>`;
+            return;
+        }
+        renderDossier(user);
+    }
+
+    function randomUser() {
+        if (!currentChannel) {
+            document.getElementById('dossierArea').innerHTML = `<div class="error-msg">Сначала введи ник стримера в самом верху и подключи чат!</div>`;
+            return;
+        }
+        const list = Object.values(users);
+        if (!list.length) {
+            document.getElementById('dossierArea').innerHTML = `<div class="error-msg">В чате пока тихо — ждём первые сообщения от зрителей...</div>`;
+            return;
+        }
+        const picked = list[Math.floor(Math.random() * list.length)];
+        renderDossier(picked);
+    }
+
+    function checkCompat() {
+        const area = document.getElementById('compatArea');
+        if (!currentChannel) {
+            area.innerHTML = `<div class="error-msg">Сначала подключи чат стримера сверху!</div>`;
+            return;
+        }
+        const u1 = document.getElementById('u1Input').value.trim().toLowerCase();
+        const u2 = document.getElementById('u2Input').value.trim().toLowerCase();
+
+        if (!u1 || !u2) return;
+        if (!users[u1] || !users[u2]) {
+            area.innerHTML = `<div class="error-msg">Оба зрителя должны написать хотя бы по 1 сообщению в чат!</div>`;
+            return;
+        }
+
+        const d1 = calcStats(users[u1]);
+        const d2 = calcStats(users[u2]);
+
+        const diff =
+            Math.abs(d1.stats.toxic - d2.stats.toxic) +
+            Math.abs(d1.stats.support - d2.stats.support) +
+            Math.abs(d1.stats.nerd - d2.stats.nerd) +
+            Math.abs(d1.stats.laugh - d2.stats.laugh);
+
+        const compatibility = Math.max(12, Math.min(99, Math.round(100 - diff / 2)));
+
+        let comment = 'Идеальный дуэт для совместного спама в чате!';
+        if (compatibility < 40) comment = 'Полные противоположности. Если встретятся в чате — начнется жаркий спор.';
+        else if (compatibility < 75) comment = 'Неплохой вайб, но взгляды на контент стримера иногда расходятся.';
+
+        area.innerHTML = `
+            <div class="compat-result">
+                <div style="font-size: 13px; color: var(--muted);">${users[u1].displayName} + ${users[u2].displayName}</div>
+                <div class="compat-score">${compatibility}%</div>
+                <div style="font-size: 13px; margin-top: 8px; line-height: 1.4;">${comment}</div>
+            </div>
+        `;
+    }
+
+    function copyShareLink() {
+        navigator.clipboard.writeText(window.location.href);
+        alert('Ссылка скопирована:\n' + window.location.href);
+    }
+
+    setInterval(updateStatsUI, 2000);
+
+    // Подключаемся автоматически ТОЛЬКО если канал передан в ссылке (?channel=...), иначе поле пустое
+    const initialCh = getInitialChannel();
+    if (initialCh) {
+        connectChannel(initialCh);
+    }
+</script>
+</body>
+</html>
